@@ -11,6 +11,11 @@ on:
     tags: ['stripe-plugin-*', 'clickdns-*']
   pull_request:
 
+# Default GITHUB_TOKEN cannot create releases; grant write access so the
+# "Attach jar to release" step on tag pushes succeeds.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
