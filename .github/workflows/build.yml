@@ -1,0 +1,38 @@
+name: build
+
+# Builds the ClickDNS-patched killbill-stripe plugin (OSGi bundle, JDK 11).
+# Produces target/stripe-plugin-*.jar as a workflow artifact on every push,
+# and attaches the jar to a GitHub release when a stripe-plugin-* tag is pushed.
+# Deploy to the VPS: download the jar artifact, drop it into the killbill
+# container's bundle dir, flip the SET_DEFAULT symlink, restart killbill.
+on:
+  push:
+    branches: ['**']
+    tags: ['stripe-plugin-*', 'clickdns-*']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - name: Build (skipTests)
+        run: mvn -B -DskipTests package
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stripe-plugin-jar
+          path: target/stripe-plugin-*.jar
+          if-no-files-found: error
+      - name: Attach jar to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/stripe-plugin-*.jar
+          generate_release_notes: true
