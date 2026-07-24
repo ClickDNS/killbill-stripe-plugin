@@ -908,18 +908,28 @@ public class StripePaymentPluginApi extends PluginPaymentPluginApi<StripeRespons
                                                      }
                                                  }
 
+                                                 final StripeConfigProperties stripeConfigProperties = stripeConfigPropertiesConfigurationHandler.getConfigurable(context.getTenantId());
+
                                                  final ImmutableList.Builder<String> paymentMethodTypesBuilder = ImmutableList.builder();
                                                  paymentMethodTypesBuilder.add("card");
-                                                 if (captureMethod == CaptureMethod.AUTOMATIC && currency == Currency.EUR) {
-                                                     paymentMethodTypesBuilder.add("sepa_debit");
-                                                 }
-                                                 if (transactionType == TransactionType.PURCHASE && currency == Currency.USD) {
-                                                     // See https://groups.google.com/forum/?#!msg/killbilling-users/li3RNs-YmIA/oaUrBElMFQAJ
-                                                     paymentMethodTypesBuilder.add("us_bank_account");
+                                                 if (stripeConfigProperties.isLegacyBankTransferTypes()) {
+                                                     // ClickDNS patch: the legacy us_bank_account (USD) and sepa_debit (EUR)
+                                                     // appends are gated behind org.killbill.billing.plugin.stripe.legacyBankTransferTypes
+                                                     // (default true, preserving upstream behavior). Set to false on accounts whose
+                                                     // Stripe account cannot satisfy these types (e.g. an AU account cannot enable
+                                                     // us_bank_account/ACH), otherwise Stripe rejects USD/EUR card charges with
+                                                     // payment_intent_invalid_parameter: "The payment method type 'us_bank_account'
+                                                     // is invalid." See https://github.com/ClickDNS/killbill-stripe-plugin
+                                                     if (captureMethod == CaptureMethod.AUTOMATIC && currency == Currency.EUR) {
+                                                         paymentMethodTypesBuilder.add("sepa_debit");
+                                                     }
+                                                     if (transactionType == TransactionType.PURCHASE && currency == Currency.USD) {
+                                                         // See https://groups.google.com/forum/?#!msg/killbilling-users/li3RNs-YmIA/oaUrBElMFQAJ
+                                                         paymentMethodTypesBuilder.add("us_bank_account");
+                                                     }
                                                  }
                                                  paymentIntentParams.put("payment_method_types", paymentMethodTypesBuilder.build());
 
-                                                 final StripeConfigProperties stripeConfigProperties = stripeConfigPropertiesConfigurationHandler.getConfigurable(context.getTenantId());
                                                  paymentIntentParams.put("description", stripeConfigProperties.getChargeDescription());
                                                  paymentIntentParams.put("statement_descriptor_suffix", stripeConfigProperties.getChargeStatementDescriptor());
 

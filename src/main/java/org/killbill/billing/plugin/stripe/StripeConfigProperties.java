@@ -74,6 +74,7 @@ public class StripeConfigProperties {
     private final String chargeDescription;
     private final String chargeStatementDescriptor;
     private final boolean cancelOn3DSAuthorizationFailure;
+    private final boolean legacyBankTransferTypes;
 
     public StripeConfigProperties(final Properties properties, final String region) {
         this.region = region;
@@ -90,6 +91,7 @@ public class StripeConfigProperties {
         this.chargeDescription = Ascii.truncate(MoreObjects.firstNonNull(properties.getProperty(PROPERTY_PREFIX + "chargeDescription"), "Kill Bill charge"), 22, "...");
         this.chargeStatementDescriptor = Ascii.truncate(MoreObjects.firstNonNull(properties.getProperty(PROPERTY_PREFIX + "chargeStatementDescriptor"), "Kill Bill charge"), 22, "...");
         this.cancelOn3DSAuthorizationFailure = readCancelOn3DSAuthorizationFailure(properties);
+        this.legacyBankTransferTypes = readLegacyBankTransferTypes(properties);
     }
 
     public String getApiKey() {
@@ -130,6 +132,12 @@ public class StripeConfigProperties {
 
     public boolean isCancelOn3DSAuthorizationFailure() {
         return cancelOn3DSAuthorizationFailure;
+    }
+
+    // ClickDNS patch: when false, the charge path omits the legacy us_bank_account (USD) and
+    // sepa_debit (EUR) payment_method_types appends. Defaults to true (upstream behavior).
+    public boolean isLegacyBankTransferTypes() {
+        return legacyBankTransferTypes;
     }
 
     public Period getPendingPaymentExpirationPeriod(@Nullable final String paymentMethod) {
@@ -223,6 +231,13 @@ public class StripeConfigProperties {
     private boolean readCancelOn3DSAuthorizationFailure(Properties properties) {
         return Boolean.parseBoolean(
                 properties.getProperty(PROPERTY_PREFIX + "cancelOn3DSAuthorizationFailure")
+        );
+    }
+
+    // ClickDNS patch: default true (preserve upstream us_bank_account/sepa_debit appends).
+    private boolean readLegacyBankTransferTypes(final Properties properties) {
+        return Boolean.parseBoolean(
+                MoreObjects.firstNonNull(properties.getProperty(PROPERTY_PREFIX + "legacyBankTransferTypes"), "true")
         );
     }
 
